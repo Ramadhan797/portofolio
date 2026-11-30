@@ -1,3 +1,4 @@
+import { AgroGallery } from "@/components/agro-gallery";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -45,6 +46,7 @@ export default async function ProjectPage({ params }: ProjectProps) {
               {project.technologies.map((technology) => <li key={technology}>{technology}</li>)}
             </ul>
           </header>
+          {project.preview === "agro" && <AgroGallery />}
           <div className="case-sections">
             {project.sections.map((section) => (
               <section key={section.title}>

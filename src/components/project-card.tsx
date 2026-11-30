@@ -1,6 +1,7 @@
+import { AgroGallery } from "./agro-gallery";
 import Image from "next/image";
 import Link from "next/link";
-import { CodeXml, Sprout } from "lucide-react";
+import { CodeXml } from "lucide-react";
 import { Reveal, ScrollArt } from "@/components/motion";
 import { portfolio } from "@/content/portfolio";
 import type { Project } from "@/content/projects";
@@ -38,11 +39,7 @@ export function ProjectCard({ project }: { project: Project }) {
               </ScrollArt>
             </>
           ) : project.preview === "agro" ? (
-            <div className="agro-diagram">
-              <Sprout size={48} strokeWidth={1.25} aria-hidden="true" />
-              <p>Skema rekomendasi Agro Tree</p>
-              <ol><li>Data tanah &amp; lingkungan</li><li>Model Decision Tree</li><li>Rekomendasi tanaman</li></ol>
-            </div>
+            <AgroGallery />
           ) : (
             <ScrollArt><PortfolioPreview /></ScrollArt>
           )}

@@ -1,0 +1,28 @@
+.gallery { height: 100%; scroll-margin-top: 6rem; }
+.cover {
+  display: grid; width: 100%; height: 100%; align-content: center; justify-items: center;
+  gap: 1.25rem; padding: clamp(1.25rem, 4vw, 3rem); color: #f0fff7; cursor: zoom-in;
+  border: 0; background: radial-gradient(ellipse at 80% 0%, #326654, transparent 72%), #0c2825;
+}
+.frame { display: block; width: min(100%, 54rem); overflow: hidden; border-radius: .65rem; box-shadow: 0 12px 30px #031b1880; border: 1px solid #99c5b65c; }
+.frame img { display: block; width: 100%; height: auto; }
+.bar { display: flex; align-items: center; gap: .3rem; padding: .5rem .75rem; background: #163a32; }
+.bar i { width: .4rem; height: .4rem; background: #94b7a9; border-radius: 50%; }
+.bar span { margin-left: .45rem; font: .75rem var(--font-mono), monospace; color: #c7e5d7; }
+.open, .panel header span { display: inline-flex; align-items: center; gap: .65rem; }
+.open { border-radius: 2rem; border: 1px solid #76998c; background: #102f28; padding: .6rem 1rem; font-weight: 550; }
+.cover:hover .open, .cover:focus-visible .open { background: #234d40; }
+.dialog { position: fixed; inset: 0; margin: auto; padding: 0; width: min(74rem, 95vw); max-height: 94dvh; border: 0; border-radius: 1rem; background: #101b1a; color: #effaf4; box-shadow: 0 22px 88px #0009; }
+.dialog::backdrop { background: #03090de8; }
+:global(body):has(.dialog[open]) { overflow: hidden; }
+.panel header, .panel footer { display: flex; align-items: center; gap: .55rem; padding: .55rem clamp(.75rem, 2vw, 1.5rem); }
+.panel header { justify-content: space-between; }
+.panel button { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid #476059; border-radius: 50%; background: #192d28; color: inherit; cursor: pointer; }
+.panel button:hover, .panel button:focus-visible { background: #305445; }
+.viewport { overflow: hidden; background: #07100d; touch-action: pan-y pinch-zoom; }
+.track { display: flex; transition: transform .28s ease-out; }
+.track > div { flex: 0 0 100%; min-width: 0; }
+.track img { display: block; width: 100%; height: min(50vw, 67dvh); object-fit: contain; }
+.panel footer p { flex: 1; font-weight: 600; }
+.panel small { display: block; color: #a9c8ba; font: .8rem var(--font-mono), monospace; }
+@media (prefers-reduced-motion: reduce) { .track { transition: none; } }
