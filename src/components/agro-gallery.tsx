@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Expand, Images, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Expand, Pause, Play, X } from "lucide-react";
+import { useEffect, useRef, useState, type PointerEventHandler } from "react";
 import styles from "./agro-gallery.module.css";
 
 const screens = [
@@ -14,31 +14,95 @@ const screens = [
   { file: "beranda", title: "Halaman utama", alt: "Halaman pengantar AgroTree dengan tombol untuk memulai prediksi" },
 ];
 
+const intervalMs = 2000;
+
 export function AgroGallery() {
+  const gallery = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [index, setIndex] = useState(0);
   const [opened, setOpened] = useState(false);
+  const [enabled, setEnabled] = useState(true);
+  const [visible, setVisible] = useState(false);
+  const [pageVisible, setPageVisible] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const screen = screens[index];
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotion = () => setEnabled(!motion.matches);
+    const syncVisibility = () => setPageVisible(!document.hidden);
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    if (gallery.current) observer.observe(gallery.current);
+    syncMotion();
+    syncVisibility();
+    motion.addEventListener("change", syncMotion);
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", syncMotion);
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || holding || !pageVisible || (!visible && !opened)) return;
+    const timer = window.setTimeout(() => setIndex((index + 1) % screens.length), intervalMs);
+    return () => window.clearTimeout(timer);
+  }, [enabled, holding, index, opened, pageVisible, visible]);
 
   function move(step: number) {
     setIndex(current => (current + step + screens.length) % screens.length);
   }
 
+  const onPointerEnter: PointerEventHandler = event => {
+    if (event.pointerType === "mouse") setHolding(true);
+  };
+  const holdEvents = {
+    onPointerEnter,
+    onPointerLeave: () => setHolding(false),
+    onPointerDown: () => setHolding(true),
+    onPointerUp: (event: React.PointerEvent) => setHolding(event.pointerType === "mouse"),
+    onPointerCancel: () => setHolding(false),
+  };
+
+  function controls() {
+    return <div className={styles.controls} role="group" aria-label="Navigasi cuplikan">
+      <button type="button" aria-label="Cuplikan sebelumnya" onClick={() => move(-1)}><ChevronLeft /></button>
+      <div className={styles.dots}>
+        {screens.map((item, i) => <button key={item.file} type="button"
+          aria-label={`Cuplikan ${i + 1}: ${item.title}`} aria-current={i === index ? "true" : undefined}
+          onClick={() => setIndex(i)} />)}
+      </div>
+      <button type="button" aria-label="Cuplikan berikutnya" onClick={() => move(1)}><ChevronRight /></button>
+      <button type="button" aria-label={enabled ? "Jeda slideshow" : "Putar slideshow"}
+        onClick={() => setEnabled(current => !current)}>{enabled ? <Pause /> : <Play />}</button>
+    </div>;
+  }
+
+  const slides = <span className={styles.slides}>
+    {screens.map((item, i) => <Image key={item.file} src={`/agrotree/${item.file}.webp`}
+      className={i === index ? styles.active : undefined} width={1912} height={1020}
+      aria-hidden={i !== index} alt={item.alt} />)}
+  </span>;
+
   return (
-    <div className={styles.gallery} id="galeri-agrotree">
-      <button className={styles.cover} aria-haspopup="dialog" onClick={() => {
-        setIndex(0);
-        setOpened(true);
-        dialog.current?.showModal();
-      }}>
+    <div className={styles.gallery} id="galeri-agrotree" ref={gallery}>
+      <button className={styles.cover} aria-label="Lihat 6 cuplikan AgroTree" aria-haspopup="dialog"
+        {...holdEvents} onClick={() => {
+          setHolding(false);
+          setOpened(true);
+          dialog.current?.showModal();
+        }}>
         <span className={styles.frame}>
-          <span className={styles.bar} aria-hidden="true"><i /><i /><i /><span>AgroTree / Dashboard</span></span>
-          <Image src="/agrotree/dashboard.webp" width={1906} height={1020} alt={screens[0].alt} />
+          <span className={styles.bar} aria-hidden="true"><i /><i /><i /><span>AgroTree / {screen.title}</span></span>
+          {slides}
         </span>
-        <span className={styles.open}><Images size={18} /> Lihat 6 cuplikan <Expand size={16} /></span>
+        <span className={styles.open}><Expand size={16} /> Lihat 6 cuplikan</span>
       </button>
+      {controls()}
       <dialog ref={dialog} className={styles.dialog} aria-label="Galeri AgroTree"
-        onClose={() => { setOpened(false); touch.current = null; }}
+        onClose={() => { setOpened(false); setHolding(false); touch.current = null; }}
         onClick={event => { if (event.target === dialog.current) dialog.current.close(); }}
         onKeyDown={event => {
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -47,8 +111,8 @@ export function AgroGallery() {
           }
         }}>
         {opened && <div className={styles.panel}>
-          <header><span><Images size={18} /> AgroTree</span><button autoFocus aria-label="Tutup galeri" onClick={() => dialog.current?.close()}><X /></button></header>
-          <div className={styles.viewport}
+          <header><span>AgroTree</span><button autoFocus aria-label="Tutup galeri" onClick={() => dialog.current?.close()}><X /></button></header>
+          <div className={styles.viewport} {...holdEvents}
             onTouchStart={event => {
               const point = event.touches[0];
               touch.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
@@ -62,16 +126,11 @@ export function AgroGallery() {
               const dx = point.clientX - start.x;
               if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(point.clientY - start.y)) move(dx < 0 ? 1 : -1);
             }}>
-            <div className={styles.track} style={{ transform: `translateX(-${index * 100}%)` }}>
-              {screens.map((screen, i) => <div key={screen.file} aria-hidden={i !== index}>
-                <Image src={`/agrotree/${screen.file}.webp`} width={1912} height={1020} alt={screen.alt} />
-              </div>)}
-            </div>
+            {slides}
           </div>
           <footer>
-            <p aria-live="polite"><small>{index + 1} / {screens.length}</small>{screens[index].title}</p>
-            <button aria-label="Cuplikan sebelumnya" onClick={() => move(-1)}><ChevronLeft /></button>
-            <button aria-label="Cuplikan berikutnya" onClick={() => move(1)}><ChevronRight /></button>
+            <p aria-live={enabled ? "off" : "polite"}><small>{index + 1} / {screens.length}</small>{screen.title}</p>
+            {controls()}
           </footer>
         </div>}
       </dialog>
